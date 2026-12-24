@@ -1104,8 +1104,20 @@ body:not(.qt-active) .qt-badge, body:not(.qt-has-tag) .qt-badge { display: none;
         return null;
     }
 
+    // The video player's page. jellyfin-web keeps it (hidden) in the DOM after playback, and
+    // keeps the previous page's cards there during playback
+    function isVideoShowing() {
+        return isShown(document.querySelector('#videoOsdPage'));
+    }
+
     function ensureEntryPoint() {
         if (!state.isAdmin) {
+            return;
+        }
+        if (isVideoShowing()) {
+            // nothing to tag here, and the button and bar would cover the video
+            setActive(false);
+            removeEntryPoints();
             return;
         }
         const slot = headerSlot();
@@ -1239,6 +1251,8 @@ body:not(.qt-active) .qt-badge, body:not(.qt-has-tag) .qt-badge { display: none;
         });
         window.addEventListener('hashchange', onDomChange);
         window.addEventListener('popstate', onDomChange);
+        // going back to a cached page only changes classes, which the observer doesn't see
+        document.addEventListener('viewshow', onDomChange);
         onDomChange();
     }
 
